@@ -40,10 +40,10 @@ import (
 
 // Command is an aggregate structure for a command executed on the command line interface
 type Command struct {
-	name   string      // name is the name of the command
-	help   help.Help   // help is the Help structure for the command
-	menus  []menu.Menu // menu is the Menu the command can be used in
-	os     os.OS       // os is the supported operating system the Agent command can be executed on
+	name  string      // name is the name of the command
+	help  help.Help   // help is the Help structure for the command
+	menus []menu.Menu // menu is the Menu the command can be used in
+	os    os.OS       // os is the supported operating system the Agent command can be executed on
 }
 
 // NewCommand is a factory that builds and returns a Command structure that implements the Command interface
@@ -54,22 +54,19 @@ func NewCommand() *Command {
 	cmd.os = os.ALL
 	description := "Change the Agent's JA3 TLS signature to the one provided"
 	// Style guide for usage https://developers.google.com/style/code-syntax
-	usage := "ja3 signature"
+	usage := "ja3 signature [rollback-count]"
 	example := "Merlin[agent][c1090dbc-f2f7-4d90-a241-86e0c0217786]» ja3 " +
-		"769,49161-49171-47-49156-49166-51-50-49159-49169-5-49154-49164-49160-49170-10-49155-49165-22-19-4-255,10-11-0," +
-		"23-1-3-19-21-6-7-9-10-24-11-12-25-13-14-15-16-17-2-18-4-5-20-8-22,0\n"
+		"771,49195-49199-47,0-10-11-13,23-24,0 3\n"
 	notes := "JA3 is a method for fingerprinting TLS clients on the wire. Every TLS client has a unique " +
 		"signature depending on its configuration of the following TLS options: " +
 		"SSLVersion,Ciphers,Extensions,EllipticCurves,EllipticCurvePointFormats.\n\n" +
 		"\tThe ja3 option allows the agent to create a TLS client based on the provided JA3 hash signature. " +
 		"This is useful to evade detections based on a JA3 hash for a known tool (e.g.,. Merlin). " +
 		"Known JA3 signatures can be downloaded from https://ja3er.com/\n\n" +
-		"\tWARNING: Make sure the input JA3 hash will enable communications with the Server. " +
-		"For example, if you leverage a JA3 hash that only supports SSLv2 and the server does not support that " +
-		"protocol, then they will not be able to communicate. The -ja3 flag will override the the -proto flag and " +
-		"will cause the agent to use the protocol provided in the JA3 hash.\n\n" +
-		"\tThis example will create a TLS client with a JA3 hash of 51a7ad14509fd614c7bb3a50c4982b8c that matches " +
-		"Java based malware such as Neutrino and Nuclear Exploit Kit (EK)."
+		"\tThe optional rollback count defaults to 3 consecutive failed sends; 0 disables rollback. " +
+		"If maxretry is lower, the agent restores its protocol client at that limit and gives it one check-in. " +
+		"A successful JA3 check-in keeps the requested signature. Startup -ja3 is outside this rollback policy.\n\n" +
+		"\tThe example selects a TLS 1.2 ClientHello with the shown cipher suites and extensions."
 	cmd.help = help.NewHelp(description, example, notes, usage)
 	return &cmd
 }
@@ -89,7 +86,7 @@ func (c *Command) Completer(menu.Menu, uuid.UUID) readline.PrefixCompleterInterf
 func (c *Command) Do(m menu.Menu, id uuid.UUID, arguments string) (response commands.Response) {
 	slog.Debug("entering into function", "menu", m, "id", id, "arguments", arguments)
 	// Parse the arguments
-	args := strings.Split(arguments, " ")
+	args := strings.Fields(arguments)
 
 	// Validate at least one argument, in addition to the command, was provided
 	if len(args) < 2 {
@@ -101,6 +98,10 @@ func (c *Command) Do(m menu.Menu, id uuid.UUID, arguments string) (response comm
 	switch strings.ToLower(args[1]) {
 	case "help", "-h", "--help", "?", "/?":
 		response.Message = message.NewUserMessage(message.Info, fmt.Sprintf("'%s' command help\n\nDescription:\n\t%s\nUsage:\n\t%s\nExample:\n\t%s\nNotes:\n\t%s", c, c.help.Description(), c.help.Usage(), c.help.Example(), c.help.Notes()))
+		return
+	}
+	if len(args) > 3 {
+		response.Message = message.NewUserMessage(message.Info, fmt.Sprintf("'%s' command accepts a signature and optional rollback count\n%s", c, c.help.Usage()))
 		return
 	}
 

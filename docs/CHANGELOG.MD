@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- The `ja3` command accepts an optional failed-send rollback count, defaults to three, and supports `0` to disable automatic rollback for that change.
+
 ### Security
 
 - Updated Go to 1.27.5 and golang.org/x/net to 0.65.0 to address reachable vulnerabilities in the CLI and its TLS gRPC dependency path.
