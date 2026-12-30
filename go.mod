@@ -3,6 +3,7 @@ module github.com/Ne0nd0g/merlin-cli
 go 1.27.5
 
 require (
+	github.com/Ne0nd0g/merlin-message v1.5.0
 	github.com/chzyer/readline v1.5.1
 	github.com/fatih/color v1.19.0
 	github.com/google/uuid v1.6.0

@@ -22,12 +22,8 @@ package upload
 
 import (
 	// Standard
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/hex"
 	"fmt"
 	"log/slog"
-	os2 "os"
 	"strings"
 
 	// 3rd Party
@@ -60,7 +56,7 @@ func NewCommand() *Command {
 	cmd.os = os.ALL
 	description := "Upload a file to the target system"
 	// Style guide for usage https://developers.google.com/style/code-syntax
-	usage := "upload sourceFilePath destinationFilePath"
+	usage := "upload [--chunk-size bytes] [--] sourceFilePath destinationFilePath"
 	example := "Merlin[agent][c1090dbc-f2f7-4d90-a241-86e0c0217786]» " +
 		"upload C:\\\\SysinternalsSuite\\\\PsExec.exe C:\\\\Windows\\\\PsExec.exe\n" +
 		"\tMerlin[agent][c1090dbc-f2f7-4d90-a241-86e0c0217786]»" +
@@ -75,7 +71,7 @@ func NewCommand() *Command {
 // Errors are not returned to ensure the CLI is not interrupted.
 // Errors are logged and can be viewed by enabling debug output in the CLI
 func (c *Command) Completer(menu.Menu, uuid.UUID) readline.PrefixCompleterInterface {
-	return readline.PcItem(c.name)
+	return readline.PcItem(c.name, readline.PcItem("--chunk-size"), readline.PcItem("--"))
 }
 
 // Do executes the command and returns a Response to the caller to facilitate changes in the CLI service
@@ -101,36 +97,12 @@ func (c *Command) Do(m menu.Menu, id uuid.UUID, arguments string) (response comm
 		}
 	}
 
-	// 0. upload, 1. source file path, 2. destination file path
-	if len(args) < 3 {
-		response.Message = message.NewUserMessage(message.Info, fmt.Sprintf("'%s' command requires a source and destination file path:\n%s", c, c.help.Usage()))
+	paths, chunk, err := rpc.ParseTransferOptions(args[1:], 2)
+	if err != nil {
+		response.Message = message.NewErrorMessage(err)
 		return
 	}
-
-	// Validate source file exists
-	_, err = os2.Stat(args[1])
-	if err != nil {
-		response.Message = message.NewErrorMessage(fmt.Errorf("the file at '%s' does not exist:\n%s", args[1], c.help.Usage()))
-		return
-	}
-
-	// Read in the file
-	data, err := os2.ReadFile(args[1])
-	if err != nil {
-		response.Message = message.NewErrorMessage(fmt.Errorf("there was an error reading the file at %s: %s", args[1], err))
-		return
-	}
-
-	// Generate and log filepath and hash
-	fileHash := sha256.New() // #nosec G401 // Use SHA1 because it is what many Blue Team tools use
-	_, err = fileHash.Write(data)
-	if err != nil {
-		slog.Error(fmt.Sprintf("there was an error generating tha SHA256 file hash for %s: %s", args[1], err))
-	} else {
-		slog.Info("Uploading file from the 'load-assembly' command", "filepath", args[1], "SHA256", hex.EncodeToString(fileHash.Sum(nil)))
-	}
-
-	response.Message = rpc.Upload(id, []string{base64.StdEncoding.EncodeToString(data), args[2]})
+	response.Message = rpc.UploadFile(id, paths[0], paths[1], chunk)
 	return
 }
 

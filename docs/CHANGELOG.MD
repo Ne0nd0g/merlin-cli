@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+
+- Breaking: upload/download require message v1.5.0, server v2.4.0, Agent v2.7.0 and CLI v1.4.0 supporting `merlin-file-transfer/1`, with no legacy fallback. Publish the message contract first, then server and Agent, then the CLI.
+- Upload staging runs in the background and reads the CLI-host source incrementally. Add `--chunk-size BYTES` and `--` path handling to upload/download, plus `transfers`, `transfer JOB_ID`, and `transfer cancel JOB_ID` for staging, confirmed delivery and cleanup status. Downloads remain on the server.
+
 ### Fixed
 
 - The `ja3` command accepts an optional failed-send rollback count, defaults to three, and supports `0` to disable automatic rollback for that change.

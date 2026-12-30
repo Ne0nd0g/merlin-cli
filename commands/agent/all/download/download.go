@@ -42,10 +42,10 @@ import (
 
 // Command is an aggregate structure for a command executed on the command line interface
 type Command struct {
-	name   string      // name is the name of the command
-	help   help.Help   // help is the Help structure for the command
-	menus  []menu.Menu // menu is the Menu the command can be used in
-	os     os.OS       // os is the supported operating system the Agent command can be executed on
+	name  string      // name is the name of the command
+	help  help.Help   // help is the Help structure for the command
+	menus []menu.Menu // menu is the Menu the command can be used in
+	os    os.OS       // os is the supported operating system the Agent command can be executed on
 }
 
 // NewCommand is a factory that builds and returns a Command structure that implements the Command interface
@@ -56,7 +56,7 @@ func NewCommand() *Command {
 	cmd.os = os.ALL
 	description := "Download a file from the host the Agent is running on to the Server"
 	// Style guide for usage https://developers.google.com/style/code-syntax
-	usage := "download filePath"
+	usage := "download [--chunk-size bytes] [--] filePath"
 	example := "Merlin[agent][c1090dbc-f2f7-4d90-a241-86e0c0217786]» download C:\\\\Windows\\\\hh.exe\n" +
 		"\t[-]Created job NXnhJVRUSP for agent c1090dbc-f2f7-4d90-a241-86e0c0217786\n" +
 		"\t[+]Results for job NXnhJVRUSP\n" +
@@ -72,7 +72,7 @@ func NewCommand() *Command {
 // Errors are not returned to ensure the CLI is not interrupted.
 // Errors are logged and can be viewed by enabling debug output in the CLI
 func (c *Command) Completer(menu.Menu, uuid.UUID) readline.PrefixCompleterInterface {
-	return readline.PcItem(c.name)
+	return readline.PcItem(c.name, readline.PcItem("--chunk-size"), readline.PcItem("--"))
 }
 
 // Do executes the command and returns a Response to the caller to facilitate changes in the CLI service
@@ -103,7 +103,12 @@ func (c *Command) Do(m menu.Menu, id uuid.UUID, arguments string) (response comm
 			return
 		}
 	}
-	response.Message = rpc.Download(id, args[1:])
+	paths, chunk, err := rpc.ParseTransferOptions(args[1:], 1)
+	if err != nil {
+		response.Message = message.NewErrorMessage(err)
+		return
+	}
+	response.Message = rpc.DownloadFile(id, paths[0], chunk)
 	return
 }
 

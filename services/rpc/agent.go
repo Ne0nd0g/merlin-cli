@@ -83,11 +83,7 @@ func Connect(id uuid.UUID, args []string) (msg *message.UserMessage) {
 // Download is used to download the file through the corresponding agent from the provided input file path
 // args[0] = the file path to download
 func Download(id uuid.UUID, args []string) (msg *message.UserMessage) {
-	if len(args) < 1 {
-		msg = message.NewErrorMessage(fmt.Errorf("the Download RPC call requires one arguments, have (%d): %+v", len(args), args))
-		return
-	}
-	return buildMessage(service.merlinClient.Download(context.Background(), &pb.AgentCMD{ID: id.String(), Arguments: args}))
+	return message.NewErrorMessage(fmt.Errorf("file transfer upgrade required: use the bounded file service"))
 }
 
 // ENV is used to view or modify a host's environment variables
@@ -364,7 +360,7 @@ func UnlinkAgent(id uuid.UUID, args []string) (msg *message.UserMessage) {
 // args[0] = the source file as a Base64 encoded string
 // args[1] = the destination file path
 func Upload(id uuid.UUID, args []string) (msg *message.UserMessage) {
-	return buildMessage(service.merlinClient.Upload(context.Background(), &pb.AgentCMD{ID: id.String(), Arguments: args}))
+	return message.NewErrorMessage(fmt.Errorf("file transfer upgrade required: use the bounded file service"))
 }
 
 // Uptime retrieves the target host's uptime. Windows only

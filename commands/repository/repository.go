@@ -124,6 +124,7 @@ import (
 	"github.com/Ne0nd0g/merlin-cli/commands/multi/show"
 	"github.com/Ne0nd0g/merlin-cli/commands/multi/socks"
 	"github.com/Ne0nd0g/merlin-cli/commands/multi/status"
+	"github.com/Ne0nd0g/merlin-cli/commands/multi/transfers"
 	"github.com/Ne0nd0g/merlin-cli/commands/multi/use"
 )
 
@@ -222,6 +223,8 @@ func (r *Repository) load() {
 	// Multi menu
 	r.Add(info.NewCommand())
 	r.Add(jobs.NewCommand())
+	r.Add(transfers.NewCommand("transfers"))
+	r.Add(transfers.NewCommand("transfer"))
 	r.Add(run.NewCommand())
 	r.Add(set.NewCommand())
 	r.Add(show.NewCommand())
