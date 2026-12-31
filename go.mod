@@ -7,7 +7,7 @@ require (
 	github.com/chzyer/readline v1.5.1
 	github.com/fatih/color v1.19.0
 	github.com/google/uuid v1.6.0
-	github.com/mattn/go-shellwords v1.0.16
+	github.com/mattn/go-shellwords v1.0.18
 	github.com/olekukonko/tablewriter v0.0.5
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
