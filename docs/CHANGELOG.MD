@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Added
+
+- Add password-only `tokens create`, `tokens list`, and `tokens revoke` commands for server automation credentials. The new secret appears once outside the CLI message log.
+- Add `jobs all` and `jobs result` commands to inspect retained Agent task history and correlated output. Retrieved output is displayed without entering the CLI message log. Requires a server with the new RPC contract.
+
 ### Changed
 
 - Update the gRPC client dependency to v1.86.0 to match the patched server transport for transfer RPCs.

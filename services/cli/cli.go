@@ -320,6 +320,16 @@ func (s *Service) handle(input string) {
 	if resp.Message != nil {
 		s.messageRepo.Add(resp.Message)
 	}
+	if resp.Secret != "" {
+		core.STDOUT.Lock()
+		fmt.Printf("Automation token (copy now): %s\n", resp.Secret)
+		core.STDOUT.Unlock()
+	}
+	if resp.PrivateOutput != "" {
+		core.STDOUT.Lock()
+		fmt.Println(resp.PrivateOutput)
+		core.STDOUT.Unlock()
+	}
 	// Set the completer
 	comp := s.completer()
 	if comp != nil {

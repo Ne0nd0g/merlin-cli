@@ -57,12 +57,14 @@ type Command interface {
 
 // Response is used to return multiple values from Command receivers
 type Response struct {
-	Agent     uuid.UUID
-	AgentOS   os.OS
-	Completer *readline.PrefixCompleterInterface
-	Listener  uuid.UUID
-	Menu      menu.Menu
-	Message   *message.UserMessage // Message is used to display a message on the CLI; A pointer is used to allow for nil values for evaluation
-	Module    uuid.UUID
-	Prompt    string
+	Agent         uuid.UUID
+	AgentOS       os.OS
+	Completer     *readline.PrefixCompleterInterface
+	Listener      uuid.UUID
+	Menu          menu.Menu
+	Message       *message.UserMessage // Message is used to display a message on the CLI; A pointer is used to allow for nil values for evaluation
+	Module        uuid.UUID
+	Prompt        string
+	Secret        string // Secret is displayed once by the CLI without entering its log or message queue.
+	PrivateOutput string // PrivateOutput is terminal-only result data, excluded from the CLI message log.
 }

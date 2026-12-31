@@ -111,6 +111,7 @@ import (
 	"github.com/Ne0nd0g/merlin-cli/commands/mainMenu/queue"
 	"github.com/Ne0nd0g/merlin-cli/commands/mainMenu/reconnect"
 	"github.com/Ne0nd0g/merlin-cli/commands/mainMenu/remove"
+	"github.com/Ne0nd0g/merlin-cli/commands/mainMenu/tokens"
 	"github.com/Ne0nd0g/merlin-cli/commands/mainMenu/version"
 
 	// Module Menu
@@ -215,6 +216,7 @@ func (r *Repository) load() {
 	r.Add(queue.NewCommand())
 	r.Add(reconnect.NewCommand())
 	r.Add(remove.NewCommand())
+	r.Add(tokens.NewCommand())
 	r.Add(version.NewCommand())
 
 	// Module menu - the other commands are in the Multi menu

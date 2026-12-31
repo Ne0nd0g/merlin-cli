@@ -60,6 +60,30 @@ func GetAgentActiveJobs(id uuid.UUID) (jobs []job.Job, err error) {
 	return
 }
 
+// GetAgentJobs lists active and completed jobs for one Agent.
+func GetAgentJobs(id uuid.UUID) (jobs []job.Job, err error) {
+	response, err := service.merlinClient.GetAgentJobs(context.Background(), &pb.ID{Id: id.String()})
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range response.Jobs {
+		jobs = append(jobs, jobFromJobInfo(item))
+	}
+	return jobs, nil
+}
+
+// GetAllJobs lists active and completed jobs for all Agents.
+func GetAllJobs() (jobs []job.Job, err error) {
+	response, err := service.merlinClient.GetAllJobs(context.Background(), &emptypb.Empty{})
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range response.Jobs {
+		jobs = append(jobs, jobFromJobInfo(item))
+	}
+	return jobs, nil
+}
+
 // GetAllActiveJobs returns all Agent jobs from the RPC server that have not completed
 func GetAllActiveJobs() (jobs []job.Job, err error) {
 	response, err := service.merlinClient.GetAllActiveJobs(context.Background(), &emptypb.Empty{})

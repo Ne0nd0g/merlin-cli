@@ -34,6 +34,7 @@ import (
 	// Internal
 	"github.com/Ne0nd0g/merlin-cli/commands"
 	"github.com/Ne0nd0g/merlin-cli/entity/help"
+	"github.com/Ne0nd0g/merlin-cli/entity/job"
 	"github.com/Ne0nd0g/merlin-cli/entity/menu"
 	"github.com/Ne0nd0g/merlin-cli/entity/os"
 	"github.com/Ne0nd0g/merlin-cli/message"
@@ -42,10 +43,10 @@ import (
 
 // Command is an aggregate structure for a command executed on the command line interface
 type Command struct {
-	name   string      // name is the name of the command
-	help   help.Help   // help is the Help structure for the command
-	menus  []menu.Menu // menu is the Menu the command can be used in
-	os     os.OS       // os is the supported operating system the Agent command can be executed on
+	name  string      // name is the name of the command
+	help  help.Help   // help is the Help structure for the command
+	menus []menu.Menu // menu is the Menu the command can be used in
+	os    os.OS       // os is the supported operating system the Agent command can be executed on
 }
 
 // NewCommand is a factory that builds and returns a Command structure that implements the Command interface
@@ -54,14 +55,14 @@ func NewCommand() *Command {
 	cmd.name = "jobs"
 	cmd.menus = []menu.Menu{menu.AGENT, menu.MAIN}
 	cmd.os = os.LOCAL
-	description := "Display all unfinished jobs"
-	usage := "jobs"
+	description := "Display Agent jobs and retrieve their retained results"
+	usage := "jobs [all] | jobs result <job-id> [stdout|stderr|summary]"
 	example := "Merlin» jobs\n\n" +
 		"\t\t\t AGENT                 |     ID     |  COMMAND   | STATUS  |       CREATED        |         SENT\n" +
 		"\t+--------------------------------------+------------+------------+---------+----------------------+----------------------+\n" +
 		"\t  d07edfda-e119-4be2-a20f-918ab701fa3c | UjNoTALgcn | pwd        | Created | 2021-08-03T01:39:57Z |\n" +
 		"\t  99dbe632-984c-4c98-8f38-11535cb5d937 | UHOddpFQTm | run whoami | Sent    | 2021-08-03T01:40:11Z | 2021-08-03T01:40:17Z"
-	notes := "Only the first 30 characters of the COMMAND are displayed"
+	notes := "jobs shows unfinished work; jobs all includes completed work. Result output is read from Merlin without tasking an Agent."
 	cmd.help = help.NewHelp(description, example, notes, usage)
 	return &cmd
 }
@@ -89,7 +90,33 @@ func (c *Command) Do(m menu.Menu, id uuid.UUID, arguments string) (response comm
 		case "help", "-h", "--help", "?", "/?":
 			response.Message = message.NewUserMessage(message.Info, fmt.Sprintf("'%s' command help\n\nDescription:\n\t%s\nUsage:\n\t%s\nExample:\n\t%s\nNotes:\n\t%s", c, c.help.Description(), c.help.Usage(), c.help.Example(), c.help.Notes()))
 			return
+		case "result":
+			if len(args) < 3 || len(args) > 4 {
+				response.Message = message.NewUserMessage(message.Info, c.help.Usage())
+				return
+			}
+			channel := "stdout"
+			if len(args) == 4 {
+				channel = args[3]
+			}
+			output, _, err := rpc.ReadJobResult(args[2], channel)
+			if err != nil {
+				response.Message = message.NewErrorMessage(err)
+				return
+			}
+			if output == "" {
+				response.Message = message.NewUserMessage(message.Info, "Job result is complete with no output on this channel")
+			} else {
+				response.PrivateOutput = output
+				response.Message = message.NewUserMessage(message.Info, "Job result displayed")
+			}
+			return
 		}
+	}
+	showAll := len(args) == 2 && strings.EqualFold(args[1], "all")
+	if len(args) > 1 && !showAll {
+		response.Message = message.NewUserMessage(message.Info, c.help.Usage())
+		return
 	}
 
 	tableString := &strings.Builder{}
@@ -100,7 +127,13 @@ func (c *Command) Do(m menu.Menu, id uuid.UUID, arguments string) (response comm
 	var data [][]string
 	switch m {
 	case menu.AGENT:
-		jobs, err := rpc.GetAgentActiveJobs(id)
+		var jobs []job.Job
+		var err error
+		if showAll {
+			jobs, err = rpc.GetAgentJobs(id)
+		} else {
+			jobs, err = rpc.GetAgentActiveJobs(id)
+		}
 		if err != nil {
 			response.Message = message.NewErrorMessage(err)
 			return
@@ -116,7 +149,13 @@ func (c *Command) Do(m menu.Menu, id uuid.UUID, arguments string) (response comm
 			data = append(data, row)
 		}
 	default:
-		jobs, err := rpc.GetAllActiveJobs()
+		var jobs []job.Job
+		var err error
+		if showAll {
+			jobs, err = rpc.GetAllJobs()
+		} else {
+			jobs, err = rpc.GetAllActiveJobs()
+		}
 		if err != nil {
 			response.Message = message.NewErrorMessage(err)
 			return
